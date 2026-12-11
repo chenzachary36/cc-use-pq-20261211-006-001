@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>双创成果展</title>
+  <link rel="stylesheet" href="./base.css">
+  <script type="module" src="./index.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <p>校园创新项目展示</p><h1>双创成果展</h1>
+  <nav aria-label="主要入口">
+    <button data-visitor aria-pressed="true">节目单</button>
+    <button data-archive aria-pressed="false">历史展册</button>
+    <button data-staff aria-pressed="false">策展台</button>
+  </nav>
+</div></header>
+<main class="wrap workspace">
+  <section data-gallery aria-labelledby="title">
+    <div class="line"><h2 id="title">展项</h2><span data-version></span></div>
+    <label>展区<select data-venue>
+      <option value="">全部展区</option><option value="EAST">东厅</option>
+      <option value="WEST">西厅</option><option value="STAGE">交流区</option>
+    </select></label>
+    <p data-status aria-live="polite"></p>
+    <ol data-cards></ol>
+    <button data-next hidden>下一页</button>
+  </section>
+  <section data-active aria-label="展项详情" hidden></section>
+</main>
+</body>
+</html>
