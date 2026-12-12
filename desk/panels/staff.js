@@ -1,5 +1,7 @@
 import { button, el, fetchJson } from '../ui.js';
 
+const formLabels = { brief: '短讲', full: '完整演示' };
+
 const panels = {
   editor: ['提交材料', () => import('./editor.js')],
   approval: ['授权与审阅', () => import('./approval.js')],
@@ -15,7 +17,7 @@ export async function render(active) {
   let refresh = 0;
   let pending;
 
-  async function submit(turn, action, id, revision, data) {
+  async function submit(turn, action, id, revision, data, local = false) {
     const payload = { action, id, revision, data };
     const signature = JSON.stringify(payload);
     const request = pending?.signature === signature ? pending.request
@@ -24,7 +26,7 @@ export async function render(active) {
     const result = await fetchJson('/api/command', { method: 'POST',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, request }) });
     if (pending?.request === request) pending = undefined;
-    if (turn === selection && active()) {
+    if (turn === selection && active() && !local) {
       if (result.entry) await open(result.entry.id);
       else workspace.replaceChildren(el('p', '已发布第 ' + result.version + ' 版展册', 'hint'));
       await queue();
@@ -40,7 +42,10 @@ export async function render(active) {
     for (const item of value.entries) {
       const row = el('li');
       const select = button(item.id, () => open(item.id));
-      row.append(select, el('span', ' · ' + item.title + (item.slot ? ' · ' + item.slot : '')));
+      const booking = item.slot
+        ? ' · ' + item.slot + (item.bookingForm ? ' · ' + formLabels[item.bookingForm] : '')
+        : '';
+      row.append(select, el('span', ' · ' + item.title + booking));
       entries.append(row);
     }
     const pages = el('div', undefined, 'line');
@@ -52,12 +57,12 @@ export async function render(active) {
     list.replaceChildren(entries, pages);
   }
 
-  function context(id, turn) {
+  function context(id, turn, local = false) {
     const path = '/api/desk/' + id;
     return {
       get: endpoint => fetchJson(path + (endpoint ? '/' + endpoint : '')),
       active: () => turn === selection && active(),
-      submit: (action, revision, data) => submit(turn, action, id, revision, data)
+      submit: (action, revision, data) => submit(turn, action, id, revision, data, local)
     };
   }
 
@@ -69,11 +74,11 @@ export async function render(active) {
       if (turn !== selection || !active()) return;
       const tabs = el('div', undefined, 'line');
       const content = el('section', undefined, 'pane');
-      for (const [name, load] of Object.values(panels)) {
-        tabs.append(button(name, async () => {
+      for (const [name, [title, load]] of Object.entries(panels)) {
+        tabs.append(button(title, async () => {
           const pane = ++selection;
-          const ctx = context(id, pane);
-          content.replaceChildren(el('p', '正在读取' + name));
+          const ctx = context(id, pane, name === 'schedule');
+          content.replaceChildren(el('p', '正在读取' + title));
           try {
             const panel = await load();
             if (!ctx.active()) return;
@@ -87,7 +92,12 @@ export async function render(active) {
       workspace.replaceChildren(el('h3', '展项 ' + id),
         el('p', entry.title + ' · 第 ' + entry.version + ' 版 · '
           + (entry.clearance.ready ? '审阅授权齐备' : '审阅授权未齐'), 'hint'),
-        el('p', entry.slot ? '已预留 ' + entry.slot : '未预留场次', 'hint'), tabs, content);
+        entry.forms ? el('p', '短讲：' + (entry.clearance.forms.brief.ready ? '齐备' : '未齐')
+          + ' · 完整演示：' + (entry.clearance.forms.full.ready ? '齐备' : '未齐'), 'hint')
+          : el('span'),
+        el('p', entry.slot ? '已预留 ' + entry.slot
+          + (entry.bookingForm ? '（' + formLabels[entry.bookingForm] + '）' : '') : '未预留场次', 'hint'),
+        tabs, content);
     } catch (error) {
       if (turn === selection && active()) workspace.replaceChildren(el('p', error.message, 'error'));
     }

@@ -1,13 +1,16 @@
 import { button, el, fetchJson, time } from '../ui.js';
 
+const formNames = { brief: '短讲', full: '完整演示' };
+
 export async function render(id, edition, active) {
   const source = '/api/program/' + encodeURIComponent(id);
   const query = '?version=' + edition;
   const entry = await fetchJson(source + query);
   const node = el('article');
   const content = el('div', undefined, 'pane');
+  const shape = entry.form ? ' · ' + formNames[entry.form] : '';
   node.append(el('h2', entry.title),
-    el('p', time(entry.start) + ' · ' + entry.location + ' · 第 ' + edition + ' 版', 'hint'),
+    el('p', time(entry.start) + ' · ' + entry.location + shape + ' · 第 ' + edition + ' 版', 'hint'),
     el('p', entry.summary), el('h3', '获准公开的材料'));
   let selected = 0;
   const choices = el('div', undefined, 'line');

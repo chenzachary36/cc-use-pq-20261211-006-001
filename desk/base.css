@@ -21,6 +21,10 @@ button:disabled { opacity: .55; cursor: progress; }
 :focus-visible { outline: 3px solid #5562a8; outline-offset: 2px; }
 label { display: block; font-size: .88rem; }
 label > :is(input,select,textarea) { display: block; width: 100%; }
+textarea { min-height: 180px; resize: vertical; overflow-wrap: anywhere; }
+pre, code, .rowlist, details { min-width: 0; }
+* { max-inline-size: 100%; }
+img, pre, textarea { max-inline-size: 100%; }
 ol, ul { padding-inline-start: 22px; }
 [data-cards] { list-style: none; padding: 0; }
 [data-cards] li { border-top: 1px solid #eee6f4; }

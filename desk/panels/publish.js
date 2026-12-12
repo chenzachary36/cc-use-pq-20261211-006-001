@@ -1,5 +1,12 @@
 import { button, el, field, form, rowlist } from '../ui.js';
 
+const formLabels = { brief: '短讲', full: '完整演示' };
+
+function publishReady(item) {
+  if (!item.forms) return item.clearance.ready;
+  return Boolean(item.bookingForm && item.clearance.forms[item.bookingForm].ready);
+}
+
 function activity(context) {
   const outer = el('section', undefined, 'pane');
   const listing = el('div');
@@ -29,9 +36,10 @@ function activity(context) {
 export async function render(context) {
   const plan = await context.get('');
   const root = el('div');
-  const blocked = plan.entries.filter(item => !item.clearance.ready);
+  const blocked = plan.entries.filter(item => !publishReady(item));
   const labels = plan.entries.map(item => item.id + ' · ' + item.slot
-    + (item.clearance.ready ? ' · 审阅授权齐备' : ' · 尚不能发布'));
+    + (item.bookingForm ? ' · ' + formLabels[item.bookingForm] : '')
+    + (publishReady(item) ? ' · 审阅授权齐备' : ' · 尚不能发布'));
   root.append(el('h3', '管理展册'), el('p', '当前公开版 ' + plan.version),
     labels.length ? rowlist(labels) : el('p', '还没有预留展项', 'hint'));
   if (!blocked.length && labels.length) root.append(form('发布新展册', [

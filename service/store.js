@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { code, integer, text, fields, conflict, choice, exists } from '../entries/terms.js';
-import { editData, materialById, submission } from '../entries/submission.js';
-import { clearanceState, permission, review } from '../entries/clearance.js';
+import { editData, isDualEntry, materialById, sameShape, submission } from '../entries/submission.js';
+import { clearanceState, migrateDualState, permission, review } from '../entries/clearance.js';
 import { reserve, releaseBooking, scheduleView } from '../exhibition/schedule.js';
 import { publishProgram } from '../exhibition/program.js';
 
@@ -33,9 +33,20 @@ function emptyEntry(entry, revision) {
 }
 
 function outline(state) {
-  const { id, title, team, version, profile } = state.entry;
-  return { id, title, team, version, profile, revision: state.revision,
+  const { id, title, team, version } = state.entry;
+  const dual = isDualEntry(state.entry);
+  const profile = dual ? undefined : state.entry.profile;
+  const minutes = dual ? undefined : state.entry.minutes;
+  const base = { id, title, team, version, revision: state.revision,
     slot: state.booking?.slot ?? null, clearance: clearanceState(state) };
+  if (dual) {
+    base.forms = state.entry.forms;
+    base.bookingForm = state.booking?.form ?? null;
+  } else {
+    base.profile = profile;
+    base.minutes = minutes;
+  }
+  return base;
 }
 
 export class ExhibitStore {
@@ -211,7 +222,7 @@ export class ExhibitStore {
     switch (action) {
       case 'revise':
         conflict(!state.booking, 'RESERVED', '须先取消预留，才能更改展项材料');
-        return emptyEntry(submission(entry.id, entry.version + 1, data), revision);
+        return this.revise(state, data, revision, at);
       case 'permission':
         return { ...state, revision, permissions: permission(entry, data, state.permissions, at) };
       case 'review':
@@ -221,6 +232,17 @@ export class ExhibitStore {
       case 'release':
         return { ...state, revision, booking: null, releaseNote: releaseBooking(state, data) };
     }
+  }
+
+  revise(state, data, revision, at) {
+    const nextEntry = submission(state.entry.id, state.entry.version + 1, data);
+    conflict(sameShape(state.entry, data), 'FORM_SHAPE', '单形态与双形态登记不能互相转换');
+    if (!isDualEntry(nextEntry)) {
+      return emptyEntry(nextEntry, revision);
+    }
+    const carried = migrateDualState(state, nextEntry, at);
+    return { ...state, revision, entry: nextEntry,
+      permissions: carried.permissions, reviews: carried.reviews, releaseNote: state.releaseNote };
   }
 
   publish({ id, revision, data }, stamp) {

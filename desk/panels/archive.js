@@ -1,7 +1,18 @@
 import { button, el, fetchJson, field, rowlist, time } from '../ui.js';
 
 const evidenceLabels = { added: '新增材料', removed: '减少材料', updated: '材料更新' };
-const placementLabels = { slot: '场次', location: '地点', start: '开始', minutes: '时长' };
+const placementLabels = { slot: '场次', location: '地点', start: '开始', minutes: '时长', form: '展出形态' };
+const formNames = { brief: '短讲', full: '完整演示' };
+
+function placementText(row) {
+  if (row.key === 'form') {
+    return '展出形态 · ' + (row.previous ? formNames[row.previous] : '—') + ' → '
+      + (row.current ? formNames[row.current] : '—');
+  }
+  const before = row.key === 'start' ? time(row.previous) : row.previous;
+  const after = row.key === 'start' ? time(row.current) : row.current;
+  return placementLabels[row.key] + ' · ' + before + ' → ' + after;
+}
 
 function cardSummary(item) {
   return item.title + ' · ' + item.location + ' · ' + time(item.start);
@@ -19,11 +30,7 @@ function report(data) {
   if (data.updated.length) root.append(el('h4', '内容或排期变化'));
   for (const item of data.updated) {
     const section = el('details');
-    const placements = item.placement.map(row => {
-      const before = row.key === 'start' ? time(row.previous) : row.previous;
-      const after = row.key === 'start' ? time(row.current) : row.current;
-      return placementLabels[row.key] + ' · ' + before + ' → ' + after;
-    });
+    const placements = item.placement.map(placementText);
     const evidence = item.materials.map(row => evidenceLabels[row.change] + ' · ' + row.title);
     section.append(el('summary', item.title), rowlist([...placements, ...evidence]));
     if (item.details.length) section.append(el('p', '展项说明有变化', 'hint'));

@@ -24,7 +24,10 @@ function visibleEvidence(before, after) {
 }
 
 function coordinates(card) {
-  return { slot: card.slot, venue: card.venue, location: card.location, start: card.start, minutes: card.minutes };
+  return {
+    slot: card.slot, venue: card.venue, location: card.location, start: card.start,
+    minutes: card.minutes, form: card.form ?? null
+  };
 }
 
 export function comparePrograms(earlier, later) {
@@ -41,7 +44,8 @@ export function comparePrograms(earlier, later) {
       removed.push({ id, title: card.title, ...coordinates(card) });
       continue;
     }
-    const placement = changes(coordinates(card), coordinates(next), ['slot', 'location', 'start', 'minutes']);
+    const placement = changes(coordinates(card), coordinates(next),
+      ['slot', 'location', 'start', 'minutes', 'form']);
     const details = changes(card, next, ['title', 'team', 'summary', 'profile']).map(item => ({
       key: item.key, changed: true
     }));

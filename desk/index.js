@@ -14,6 +14,7 @@ let directory;
 let pageRequest = 0;
 let viewRequest = 0;
 let mode = 'visitor';
+const formNames = { brief: '短讲', full: '完整演示' };
 
 function show(message, className = 'hint') {
   active.hidden = false;
@@ -52,7 +53,8 @@ async function list(continued = false) {
     const rows = payload.cards.map(entry => {
       const item = el('li');
       const select = button(entry.title, () => card(entry.id, payload.version));
-      select.append(el('small', time(entry.start) + ' · ' + entry.location + ' · ' + entry.team));
+      const badge = entry.form ? formNames[entry.form] + ' · ' : '';
+      select.append(el('small', time(entry.start) + ' · ' + entry.location + ' · ' + badge + entry.team));
       item.append(select);
       return item;
     });
